@@ -8,6 +8,9 @@ import gevent.testing as greentest
 # Be careful not to have TestTCP as a bare attribute in this module,
 # even aliased, to avoid running duplicate tests
 from gevent.tests import test__socket
+from gevent.ssl import _SSLErrorReadTimeout
+from gevent.ssl import _SSLErrorWriteTimeout
+from gevent.ssl import _SSLErrorHandshakeTimeout
 import ssl
 
 
@@ -132,6 +135,31 @@ class TestSSL(test__socket.TestTCP):
         # Override; doesn't work with SSL sockets.
         pass
 
+
+
+class TestSSLTimeoutExceptionMemoryLeak(greentest.TestCase):
+    def _count_tb_depth(self, exc):
+        depth = 0
+        tb = exc.__traceback__
+        while tb is not None:
+            depth += 1
+            tb = tb.tb_next
+        return depth
+
+    def test_ssl_timeout_no_traceback_accumulation(self):
+        for exc_class in (_SSLErrorReadTimeout,
+                          _SSLErrorWriteTimeout,
+                          _SSLErrorHandshakeTimeout):
+            for _ in range(10):
+                try:
+                    raise exc_class()
+                except socket.timeout:
+                    pass
+
+            try:
+                raise exc_class()
+            except socket.timeout as exc:
+                self.assertEqual(self._count_tb_depth(exc), 1)
 
 
 if __name__ == '__main__':

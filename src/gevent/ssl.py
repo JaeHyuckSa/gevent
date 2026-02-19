@@ -855,9 +855,17 @@ SSLContext.sslsocket_class = SSLSocket
 
 # Python 3.2 onwards raise normal timeout errors, not SSLError.
 # See https://bugs.python.org/issue10272
-_SSLErrorReadTimeout = _socket_timeout('The read operation timed out')
-_SSLErrorWriteTimeout = _socket_timeout('The write operation timed out')
-_SSLErrorHandshakeTimeout = _socket_timeout('The handshake operation timed out')
+class _SSLErrorReadTimeout(_socket_timeout):
+    def __init__(self):
+        super().__init__('The read operation timed out')
+
+class _SSLErrorWriteTimeout(_socket_timeout):
+    def __init__(self):
+        super().__init__('The write operation timed out')
+
+class _SSLErrorHandshakeTimeout(_socket_timeout):
+    def __init__(self):
+        super().__init__('The handshake operation timed out')
 
 
 def wrap_socket(sock, keyfile=None, certfile=None,
